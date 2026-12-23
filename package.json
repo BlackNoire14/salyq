@@ -1,0 +1,26 @@
+{
+  "name": "kz-tax-service",
+  "version": "1.0.0",
+  "description": "Веб-сервис расчёта налогов и формирования налогового календаря для предпринимателей Казахстана",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/server.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch src/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test \"tests/**/*.test.js\"",
+    "build:exe": "node build/build-exe.mjs",
+    "build:pages": "node build/build-pages.mjs"
+  },
+  "keywords": [
+    "kazakhstan",
+    "tax",
+    "calendar",
+    "ip",
+    "910",
+    "payroll"
+  ],
+  "license": "MIT"
+}
