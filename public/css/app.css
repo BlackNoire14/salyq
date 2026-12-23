@@ -155,7 +155,7 @@ main:focus, main:focus-visible { outline: none; }
 .layout-side { display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 24px; align-items: start; }
 @media (max-width: 1000px) {
   .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .layout-side { grid-template-columns: 1fr; }
+  .layout-side { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
@@ -241,7 +241,8 @@ select {
 .check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
 .check input { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--c-primary-2); flex: none; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.row-2 input, .row-2 select { min-width: 0; width: 100%; }
 fieldset { border: 0; padding: 0; margin: 0; }
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--c-soft); border-radius: 12px; padding: 4px; gap: 2px; }
 .segmented input { position: absolute; opacity: 0; pointer-events: none; }
