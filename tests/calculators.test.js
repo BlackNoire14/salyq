@@ -68,7 +68,7 @@ describe('Зарплата работника', () => {
     assert.equal(r.employer.opvr, 10500);
     assert.equal(r.employer.so, 13500); // 5 % от (300 000 − 30 000)
     assert.equal(r.employer.oosms, 9000);
-    assert.equal(r.employer.socialTax, 15840); // 6 % от (300 000 − 30 000 − 6 000)
+    assert.equal(r.employer.socialTax, 4325); // ИП на ОУР: 1 МРП за работника
   });
   test('на упрощёнке социальный налог не платится', () => {
     const r = calcEmployeeMonthly(p, { gross: 300000, regime: 'simplified' });
@@ -180,6 +180,10 @@ describe('Параметры 2027', () => {
     assert.equal(p27.mzp, 110000);
     assert.equal(p27.selfContributions.opvr.rate, 0.045);
     assert.equal(p27.payroll.opvr.rate, 0.045);
+  });
+  test('соцналог ИП за работника — 1 МРП независимо от зарплаты', () => {
+    assert.equal(calcEmployeeMonthly(p27, { gross: 300000 }).employer.socialTax, 4693);
+    assert.equal(calcEmployeeMonthly(p27, { gross: 900000 }).employer.socialTax, 4693);
   });
   test('год по умолчанию — 2027', () => {
     assert.equal(getParams().year, 2027);

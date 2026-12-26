@@ -22,6 +22,7 @@
         <a href="#/calendar" data-route="calendar" data-i18n="nav.calendar">Налоговый календарь</a>
         <a href="#/cabinet" data-route="cabinet" id="navCabinet">Кабинет</a>
       </nav>
+      <div class="lang years" data-year-switch role="group" data-i18n-aria="year.label" aria-label="Налоговый год"></div>
       <div class="lang" id="langSwitch" role="group" data-i18n-aria="lang.label" aria-label="Язык интерфейса"></div>
       <button class="nav-toggle" data-i18n-aria="nav.menu" aria-label="Меню" aria-expanded="false" id="navToggle">☰</button>
     </div>
@@ -31,7 +32,7 @@
 
   <footer class="footer">
     <div class="container footer__inner">
-      <p data-i18n="footer.law">Расчёты по Налоговому кодексу РК, действующему с 01.01.2026. На 2027 год: МРП 4 693 ₸, МЗП 110 000 ₸.</p>
+      <p id="footerLaw"></p>
       <p class="muted" data-i18n="footer.note">Сервис носит справочный характер и не заменяет консультацию бухгалтера. Сверяйте суммы в Кабинете налогоплательщика.</p>
     </div>
   </footer>

@@ -1,12 +1,21 @@
-import { getParams } from '../params/index.js';
+import { getParams, findParams } from '../params/index.js';
 import { calcRegime } from '../calculators/regimes.js';
 import { calcSelfContributionsMonthly } from '../calculators/selfContributions.js';
 
 /**
  * Ориентировочные суммы для календаря на основе расчёта по режиму.
  * Если доход не указан — суммы не подставляются (кроме минимальных платежей за себя).
+ * В поле prev — те же суммы по параметрам предыдущего года: в январе платят за декабрь,
+ * в феврале — за II полугодие и IV квартал прошлого года.
  */
 export function amountsForCalendar(profile, lang) {
+  const { year } = getParams(profile.year);
+  const amounts = amountsForYear({ ...profile, year }, lang);
+  if (findParams(year - 1)) amounts.prev = amountsForYear({ ...profile, year: year - 1 }, lang);
+  return amounts;
+}
+
+function amountsForYear(profile, lang) {
   const p = getParams(profile.year);
   const amounts = {};
   if (profile.regime !== 'selfEmployed') {

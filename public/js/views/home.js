@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { money, decimal, esc } from '../ui.js';
+import { getYear } from '../year.js';
 
 const svg = (body) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
@@ -20,13 +21,14 @@ const feature = (n, icon, href) => `
   </div>`;
 
 export async function renderHome(root) {
-  const changes = t('home.changes');
+  const year = getYear();
+  const changes = t(`home.changes.${year}`);
   const half = Math.ceil(changes.length / 2);
   const list = (items) => `<ul class="notes">${items.map((c) => `<li>${esc(c)}</li>`).join('')}</ul>`;
 
   root.innerHTML = `
     <section class="hero">
-      <div class="hero__eyebrow"><b>2027</b>${esc(t('home.eyebrow'))}</div>
+      <div class="hero__eyebrow"><b>${year}</b>${esc(t('home.eyebrow'))}</div>
       <h1>${esc(t('home.title'))} <span>${esc(t('home.titleAccent'))}</span></h1>
       <p>${esc(t('home.lead'))}</p>
       <div class="actions">
@@ -46,12 +48,12 @@ export async function renderHome(root) {
     </section>
 
     <section class="card" style="margin-top:24px">
-      <div class="card__head"><h2>${esc(t('home.changes.title'))}</h2><span class="badge">${esc(t('home.changes.badge'))}</span></div>
+      <div class="card__head"><h2>${esc(t(`home.changes.${year}.title`))}</h2><span class="badge">${esc(t(`home.changes.${year}.badge`))}</span></div>
       <div class="grid grid-2">${list(changes.slice(0, half))}${list(changes.slice(half))}</div>
     </section>`;
 
   try {
-    const { params: p } = await api.params();
+    const { params: p } = await api.params(year);
     const values = [money(p.mrp), money(p.mzp), `${decimal(p.vat.rate * 100)} %`, `${decimal(p.regimes.simplified.rate * 100)} %`];
     root.querySelectorAll('#stats .stat__value').forEach((el, i) => { el.textContent = values[i]; });
     const hints = [

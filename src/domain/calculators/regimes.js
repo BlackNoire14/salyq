@@ -84,7 +84,7 @@ function payrollLines(p, input, regime, t) {
   if (m.employer.socialTax > 0) {
     lines.push({
       code: 'emp_social_tax',
-      label: t('line.emp.socialTax', { rate: p.payroll.socialTax.rate * 100 }),
+      label: t('line.emp.socialTax', { mrp: p.payroll.socialTax.mrpPerEmployee }),
       amount: m.employer.socialTax * k,
     });
   }

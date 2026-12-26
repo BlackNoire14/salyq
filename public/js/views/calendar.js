@@ -1,21 +1,24 @@
 import { api } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, readForm, errorBox } from '../ui.js';
+import { getYear, yearField } from '../year.js';
 import { renderCalendar } from '../components/calendarView.js';
 
 const STORAGE_KEY = 'salyq.calendar';
 
 export function renderCalendarPage(root) {
   const s = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') ?? { regime: 'simplified', hasEmployees: false, vatPayer: false };
+  const year = getYear();
 
   root.innerHTML = `
     <div class="page-head">
-      <h1>${esc(t('calp.title', { year: 2027 }))}</h1>
+      <h1>${esc(t('calp.title', { year }))}</h1>
       <p>${esc(t('calp.lead'))}</p>
     </div>
     <div class="layout-side">
       <form class="card form sticky" id="calForm" novalidate>
         <h2>${esc(t('calp.profile'))}</h2>
+        ${yearField()}
         <fieldset class="field">
           <span class="label">${esc(t('calp.regime'))}</span>
           <div class="segmented" style="grid-auto-flow:row">
@@ -36,7 +39,7 @@ export function renderCalendarPage(root) {
         </div>
         <div class="row no-print">
           <button class="btn" type="submit">${esc(t('calp.build'))}</button>
-          <a class="btn btn--ghost" id="icsLink" href="#" download="tax-calendar-2027.ics">${esc(t('calp.ics'))}</a>
+          <a class="btn btn--ghost" id="icsLink" href="#" download="tax-calendar-${year}.ics">${esc(t('calp.ics'))}</a>
           <button class="btn btn--ghost" type="button" id="printBtn">${esc(t('calp.print'))}</button>
         </div>
         <p class="small muted">${esc(t('calp.icsHint'))}</p>
@@ -62,6 +65,7 @@ export function renderCalendarPage(root) {
     const d = sync();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
     const profile = {
+      year,
       regime: d.regime,
       hasEmployees: Boolean(d.hasEmployees),
       vatPayer: Boolean(d.vatPayer),

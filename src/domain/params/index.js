@@ -7,6 +7,9 @@ const registry = new Map([[2026, params2026], [2027, params2027]]);
 export const SUPPORTED_YEARS = [...registry.keys()].sort();
 export const DEFAULT_YEAR = SUPPORTED_YEARS[SUPPORTED_YEARS.length - 1];
 
+/** Параметры года или null, если год не поддерживается (например, период до 2026 года). */
+export const findParams = (year) => registry.get(Number(year)) ?? null;
+
 /** Возвращает налоговые параметры за год или бросает DomainError. */
 export function getParams(year = DEFAULT_YEAR) {
   const y = Number(year);

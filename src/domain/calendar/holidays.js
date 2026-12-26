@@ -5,12 +5,15 @@ import { createT } from '../../i18n/index.js';
  * Праздничные дни РК (Трудовой кодекс РК, ст. 84; Закон «О праздниках в РК»).
  * transferable: если праздник выпадает на выходной, выходным становится следующий рабочий день.
  * Религиозные праздники (Рождество, Курбан айт) не переносятся.
+ * from/until: годы действия даты. Закон от 11.06.2026 № 306-VIII (в силе с 01.07.2026) перенёс
+ * День Конституции с 30 августа на 15 марта, поэтому в 2026 году этого выходного нет вовсе.
  */
 const FIXED_HOLIDAYS = [
   { md: '01-01', key: 'newYear', transferable: true },
   { md: '01-02', key: 'newYear', transferable: true },
   { md: '01-07', key: 'christmas', transferable: false },
   { md: '03-08', key: 'womensDay', transferable: true },
+  { md: '03-15', key: 'constitution', transferable: true, from: 2027 },
   { md: '03-21', key: 'nauryz', transferable: true },
   { md: '03-22', key: 'nauryz', transferable: true },
   { md: '03-23', key: 'nauryz', transferable: true },
@@ -18,7 +21,7 @@ const FIXED_HOLIDAYS = [
   { md: '05-07', key: 'defender', transferable: true },
   { md: '05-09', key: 'victory', transferable: true },
   { md: '07-06', key: 'capital', transferable: true },
-  { md: '08-30', key: 'constitution', transferable: true },
+  { md: '08-30', key: 'constitution', transferable: true, until: 2025 },
   { md: '10-25', key: 'republic', transferable: true },
   { md: '12-16', key: 'independence', transferable: true },
 ];
@@ -31,6 +34,8 @@ const KURBAN_AIT = {
   2028: '2028-05-05',
 };
 
+const inForce = (h, year) => year >= (h.from ?? -Infinity) && year <= (h.until ?? Infinity);
+
 const cache = new Map();
 
 /**
@@ -40,14 +45,15 @@ const cache = new Map();
 export function getHolidays(year) {
   if (cache.has(year)) return cache.get(year);
   const days = new Map();
-  for (const h of FIXED_HOLIDAYS) {
+  const fixed = FIXED_HOLIDAYS.filter((h) => inForce(h, year));
+  for (const h of fixed) {
     const [m, d] = h.md.split('-').map(Number);
     days.set(toIso(makeDate(year, m, d)), { key: h.key, transfer: false });
   }
   if (KURBAN_AIT[year]) days.set(KURBAN_AIT[year], { key: 'kurban', transfer: false });
 
   // Переносы праздников, выпавших на выходные
-  for (const h of FIXED_HOLIDAYS.filter((x) => x.transferable)) {
+  for (const h of fixed.filter((x) => x.transferable)) {
     const [m, d] = h.md.split('-').map(Number);
     const date = makeDate(year, m, d);
     if (!isWeekend(date)) continue;

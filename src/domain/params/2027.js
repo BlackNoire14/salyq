@@ -26,7 +26,7 @@ export default Object.freeze({
     opvr: { rate: 0.045, minBaseMzp: 1, maxBaseMzp: 50 }, // за счёт работодателя
     so: { rate: 0.05, minBaseMzp: 1, maxBaseMzp: 7 }, // за счёт работодателя, база = ЗП − ОПВ
     oosms: { rate: 0.03, maxBaseMzp: 40 }, // за счёт работодателя
-    socialTax: { rate: 0.06, minBaseMrp: 14 }, // база = ЗП − ОПВ − ВОСМС (СО не вычитаются)
+    socialTax: { mrpPerEmployee: 1 }, // ИП на ОУР: 1 МРП за работника (НК, ст. 557 п. 3); 6 % платят ТОО
     ipn: {
       rate: 0.10,
       highRate: 0.15,

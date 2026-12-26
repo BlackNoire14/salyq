@@ -53,6 +53,7 @@ export const api = {
   payroll: (input) => request('POST', '/api/calc/payroll', input),
   calendar: (profile) => request('POST', '/api/calendar', profile),
   calendarIcsUrl: (profile) => `/api/calendar.ics?${new URLSearchParams({
+    ...(profile.year ? { year: String(profile.year) } : {}),
     regime: profile.regime,
     hasEmployees: String(Boolean(profile.hasEmployees)),
     vatPayer: String(Boolean(profile.vatPayer)),
@@ -67,8 +68,8 @@ export const api = {
   createBusiness: (b) => request('POST', '/api/businesses', b),
   updateBusiness: (id, b) => request('PUT', `/api/businesses/${id}`, b),
   deleteBusiness: (id) => request('DELETE', `/api/businesses/${id}`),
-  businessCalendar: (id) => request('GET', `/api/businesses/${id}/calendar`),
-  businessIcs: (id) => request('GET', `/api/businesses/${id}/calendar.ics`, undefined, { raw: true }),
+  businessCalendar: (id, year) => request('GET', `/api/businesses/${id}/calendar${year ? `?year=${year}` : ''}`),
+  businessIcs: (id, year) => request('GET', `/api/businesses/${id}/calendar.ics${year ? `?year=${year}` : ''}`, undefined, { raw: true }),
   setEventDone: (id, eventId, done) => request('PUT', `/api/businesses/${id}/events/${encodeURIComponent(eventId)}`, { done }),
 
   calculations: () => request('GET', '/api/calculations'),

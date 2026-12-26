@@ -37,7 +37,7 @@ export function calcEmployeeMonthly(p, { gross, applyDeduction = true, regime = 
   const oosms = pct(Math.min(gross, r.oosms.maxBaseMzp * mzp), r.oosms.rate);
   const socialTaxApplies = !(regime === 'simplified' && p.regimes.simplified.socialTax === false);
   const socialTax = socialTaxApplies
-    ? pct(Math.max(gross - opv - vosms, r.socialTax.minBaseMrp * mrp), r.socialTax.rate)
+    ? r.socialTax.mrpPerEmployee * mrp // ИП платит фиксированную сумму независимо от зарплаты
     : 0;
 
   const withheld = { opv, vosms, ipn, total: opv + vosms + ipn };

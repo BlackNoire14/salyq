@@ -1,6 +1,7 @@
 import { api, auth } from '../api.js';
 import { t } from '../i18n.js';
 import { esc, money, num, decimal, readForm, debounce, errorBox, toast, regimeShort } from '../ui.js';
+import { getYear, knownMzp, yearField, yearParams } from '../year.js';
 
 const STORAGE_KEY = 'salyq.calc';
 
@@ -54,8 +55,12 @@ function detailsTable(r) {
 
 export function renderCalc(root) {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') ?? {
-    income: 12000000, expenses: 3000000, employees: 0, salary: 250000, declaredIncome: 110000, simplifiedRate: 4, inputVat: 0, vatVoluntary: false,
+    income: 12000000, expenses: 3000000, employees: 0, salary: 250000, simplifiedRate: 4, inputVat: 0, vatVoluntary: false,
   };
+  const year = getYear();
+  const mzp = yearParams()?.mzp ?? 110000;
+  // Значение по умолчанию (1 МЗП) следует за годом, введённое вручную не трогаем
+  if (saved.declaredIncome === undefined || knownMzp().includes(saved.declaredIncome)) saved.declaredIncome = mzp;
 
   root.innerHTML = `
     <div class="page-head">
@@ -65,6 +70,7 @@ export function renderCalc(root) {
     <div class="layout-side">
       <form class="card form sticky" id="calcForm" novalidate>
         <h2>${esc(t('calc.inputs'))}</h2>
+        ${yearField()}
         <div class="field">
           <label for="income">${esc(t('calc.income'))}</label>
           <input type="number" id="income" name="income" min="0" step="1000" inputmode="numeric" value="${saved.income ?? ''}">
@@ -87,8 +93,8 @@ export function renderCalc(root) {
         </div>
         <div class="field">
           <label for="declaredIncome">${esc(t('calc.declared'))}</label>
-          <input type="number" id="declaredIncome" name="declaredIncome" min="0" step="1000" value="${saved.declaredIncome ?? 110000}">
-          <span class="hint">${esc(t('calc.declaredHint'))}</span>
+          <input type="number" id="declaredIncome" name="declaredIncome" min="0" step="1000" value="${saved.declaredIncome}">
+          <span class="hint">${esc(t('calc.declaredHint', { mzp: money(mzp) }))}</span>
         </div>
         <div class="field">
           <label for="simplifiedRate">${esc(t('calc.simpRate'))}</label>
@@ -119,6 +125,7 @@ export function renderCalc(root) {
   const collect = () => {
     const d = readForm(form);
     return {
+      year,
       income: d.income ?? 0,
       expenses: d.expenses ?? 0,
       employees: d.employees ?? 0,
@@ -141,7 +148,7 @@ export function renderCalc(root) {
       out.innerHTML = `
         <section class="card">
           <div class="card__head">
-            <h2>${esc(t('calc.compareTitle'))}</h2>
+            <h2>${esc(t('calc.compareTitle', { year }))}</h2>
             <div class="legend"><span><i class="b-tax"></i>${esc(t('calc.legendTax'))}</span>
               <span><i class="b-contrib"></i>${esc(t('calc.legendContrib'))}</span><span><i class="b-payroll"></i>${esc(t('calc.legendPayroll'))}</span></div>
           </div>
@@ -155,11 +162,10 @@ export function renderCalc(root) {
           <div id="details"></div>
         </section>`;
       const showDetails = (regime) => {
-        selectedRegime = regime;
         out.querySelectorAll('[data-r]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.r === regime)));
         out.querySelector('#details').innerHTML = detailsTable(res.results.find((r) => r.regime === regime));
       };
-      out.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => showDetails(b.dataset.r)));
+      out.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => { selectedRegime = b.dataset.r; showDetails(selectedRegime); }));
       showDetails(initial);
     } catch (err) {
       out.innerHTML = errorBox(err);
@@ -177,7 +183,7 @@ export function renderCalc(root) {
     }
     if (!last) await run();
     try {
-      const title = t('calc.saveTitle', { income: num(last.input.income) });
+      const title = `${t('calc.saveTitle', { income: num(last.input.income) })} · ${year}`;
       await api.saveCalculation({ kind: 'compare', title, input: last.input });
       toast(t('calc.savedToCabinet'));
     } catch (err) {

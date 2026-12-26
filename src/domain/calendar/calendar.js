@@ -1,5 +1,5 @@
 import { DomainError } from '../errors.js';
-import { getParams } from '../params/index.js';
+import { getParams, findParams } from '../params/index.js';
 import { makeDate, toIso } from './dates.js';
 import { shiftToBusinessDay, listHolidays } from './holidays.js';
 import { createT } from '../../i18n/index.js';
@@ -70,7 +70,14 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
   const months = t('months');
   const events = [];
   const abbr = (codes) => codes.map((c) => t(`abbr.${c}`));
-  const pctOf = (rate) => rate * 100;
+  const pctOf = (rate) => Math.round(rate * 1e6) / 1e4;
+  // Платёж считается по ставкам того года, за который он вносится, а не года уплаты
+  const amountsOf = (year) => (year === Y ? amounts : amounts.prev ?? {});
+  /** Описание со ставками периода; для лет без параметров ставки не указываются. */
+  const describe = (year, period, build) => {
+    const params = findParams(year);
+    return params ? build(params) : t('ev.oldRates', { period, year: String(year) });
+  };
 
   // Ежемесячные платежи (до 25 числа следующего месяца)
   for (let month = 1; month <= 12; month++) {
@@ -78,24 +85,26 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
     const period = t('period.month', { month: months[prev.month - 1], year: String(prev.year) });
 
     if (profile.regime === 'selfEmployed') {
+      if (!findParams(prev.year)) continue; // режим действует с 01.01.2026, за декабрь 2025 платежа нет
       const rate = pctOf(p.regimes.selfEmployed.rate);
       events.push(event({
         key: 'se', year: Y, month, day: 25, kind: 'payment',
         title: t('ev.se.title', { rate }),
         description: t('ev.se.desc', { rate, period }),
         period,
-        amountHint: amounts.monthlySelfEmployed ?? null,
+        amountHint: amountsOf(prev.year).monthlySelfEmployed ?? null,
       }));
       continue;
     }
 
-    const c = p.selfContributions;
     events.push(event({
       key: 'self', year: Y, month, day: 25, kind: 'payment',
       title: t('ev.self.title'),
-      description: t('ev.self.desc', { opv: pctOf(c.opv.rate), opvr: pctOf(c.opvr.rate), so: pctOf(c.so.rate), period }),
+      description: describe(prev.year, period, ({ selfContributions: c }) => t('ev.self.desc', {
+        opv: pctOf(c.opv.rate), opvr: pctOf(c.opvr.rate), so: pctOf(c.so.rate), period,
+      })),
       period,
-      amountHint: amounts.monthlySelf ?? null,
+      amountHint: amountsOf(prev.year).monthlySelf ?? null,
       items: abbr(['opv', 'opvr', 'so', 'vosms']),
     }));
 
@@ -119,7 +128,7 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
         title: t('ev.payroll.title'),
         description: t('ev.payroll.desc', { period, items: items.join(', ') }),
         period,
-        amountHint: amounts.monthlyPayroll ?? null,
+        amountHint: amountsOf(prev.year).monthlyPayroll ?? null,
         items,
       }));
     }
@@ -131,7 +140,6 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
       { month: 2, n: 2, year: Y - 1 },
       { month: 8, n: 1, year: Y },
     ];
-    const rate = pctOf(p.regimes.simplified.rate);
     for (const h of halves) {
       const period = t('period.half', { roman: ROMAN[h.n - 1], n: h.n, year: String(h.year) });
       events.push(event({
@@ -143,16 +151,15 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
       events.push(event({
         key: '910pay', year: Y, month: h.month, day: 25, kind: 'payment', form: '910.00',
         title: t('ev.910pay.title'),
-        description: t('ev.910pay.desc', { period, rate }),
+        description: describe(h.year, period, (q) => t('ev.910pay.desc', { period, rate: pctOf(q.regimes.simplified.rate) })),
         period,
-        amountHint: amounts.halfYearIpn ?? null,
+        amountHint: amountsOf(h.year).halfYearIpn ?? null,
       }));
     }
   }
 
   // Общеустановленный режим
   if (profile.regime === 'general') {
-    const g = p.regimes.general;
     const period = t('period.year', { year: String(Y - 1) });
     events.push(event({
       key: '220', year: Y, month: 3, day: 31, kind: 'report', form: '220.00',
@@ -163,9 +170,11 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
     events.push(event({
       key: '220pay', year: Y, month: 4, day: 10, kind: 'payment', form: '220.00',
       title: t('ev.220pay.title'),
-      description: t('ev.220pay.desc', { period, rate: pctOf(g.ipnRate), high: pctOf(g.ipnHighRate), mrp: g.ipnHighThresholdMrpYear }),
+      description: describe(Y - 1, period, ({ regimes: { general: g } }) => t('ev.220pay.desc', {
+        period, rate: pctOf(g.ipnRate), high: pctOf(g.ipnHighRate), mrp: g.ipnHighThresholdMrpYear,
+      })),
       period,
-      amountHint: amounts.annualIpn ?? null,
+      amountHint: amountsOf(Y - 1).annualIpn ?? null,
     }));
   }
 
@@ -199,9 +208,9 @@ export function generateCalendar(raw, amounts = {}, { lang } = {}) {
       events.push(event({
         key: 'vatpay', year: Y, month: q.month, day: 25, kind: 'payment', form: '300.00',
         title: t('ev.vatpay.title'),
-        description: t('ev.vatpay.desc', { rate: pctOf(p.vat.rate), period: q.period }),
+        description: describe(q.year, q.period, ({ vat }) => t('ev.vatpay.desc', { rate: pctOf(vat.rate), period: q.period })),
         period: q.period,
-        amountHint: amounts.quarterVat ?? null,
+        amountHint: amountsOf(q.year).quarterVat ?? null,
       }));
     }
   }

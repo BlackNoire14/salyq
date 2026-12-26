@@ -6,7 +6,7 @@ export const LANGS = ['ru', 'kk', 'en'];
 export const DEFAULT_LANG = 'ru';
 
 const CATALOGS = { ru, kk, en };
-const LOCALES = { ru: 'ru-RU', kk: 'kk-KZ', en: 'en-US' };
+const LOCALES = { ru: 'ru-RU', kk: 'ru-RU', en: 'en-US' }; // в части браузеров нет данных kk-KZ, а запись чисел у kk и ru одинаковая
 
 export function normalizeLang(value) {
   const code = String(value ?? '').trim().slice(0, 2).toLowerCase();

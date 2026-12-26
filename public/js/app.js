@@ -1,5 +1,7 @@
 import { auth, api } from './api.js';
 import { t, getLang, setLang, LANGS } from './i18n.js';
+import { getYear, loadYears, yearButtons, yearParams } from './year.js';
+import { money } from './ui.js';
 import { renderHome } from './views/home.js';
 import { renderCalc } from './views/calc.js';
 import { renderPayroll } from './views/payroll.js';
@@ -50,7 +52,15 @@ function applyStaticTexts() {
     b.classList.toggle('active', active);
     b.setAttribute('aria-pressed', String(active));
   });
+  applyYear();
   updateNav();
+}
+
+/** Переключатель года в шапке и строка с показателями года в подвале. */
+function applyYear() {
+  document.querySelectorAll('[data-year-switch]').forEach((el) => { el.innerHTML = yearButtons(); });
+  const p = yearParams();
+  document.getElementById('footerLaw').textContent = p ? t('footer.law', { year: getYear(), mrp: money(p.mrp), mzp: money(p.mzp) }) : '';
 }
 
 function buildLangSwitch() {
@@ -68,6 +78,10 @@ window.addEventListener('lang:changed', () => {
   applyStaticTexts();
   navigate({ keepScroll: true });
 });
+window.addEventListener('year:changed', () => {
+  applyYear();
+  navigate({ keepScroll: true });
+});
 document.getElementById('navToggle').addEventListener('click', (e) => {
   const nav = document.getElementById('nav');
   nav.classList.toggle('open');
@@ -75,6 +89,8 @@ document.getElementById('navToggle').addEventListener('click', (e) => {
 });
 
 buildLangSwitch();
+// Без параметров года экраны всё равно открываются и сами покажут ошибку связи
+await loadYears().catch(() => {});
 applyStaticTexts();
 if (auth.token) {
   api.me().then(({ user }) => { auth.user = user; updateNav(); }).catch(() => updateNav());

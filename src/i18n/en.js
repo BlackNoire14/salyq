@@ -20,7 +20,7 @@ export default {
   'line.emp.opvr': 'Employer pension contributions',
   'line.emp.so': 'Social contributions for employees',
   'line.emp.oosms': 'Employer health insurance contributions',
-  'line.emp.socialTax': 'Social tax for employees ({rate}%)',
+  'line.emp.socialTax': 'Social tax for employees ({mrp} MCI each per month)',
   'line.simp.ipn': 'Income tax under the simplified declaration ({rate}% of income)',
   'line.gen.ipn': 'Income tax under declaration 220.00 ({rate}%, {high}% above {mrp} MCI)',
   'line.gen.selfSocialTax': 'Own social tax ({mrp} MCI per month)',
@@ -108,6 +108,7 @@ export default {
   // Calendar events
   'ev.se.title': 'Self-employed single payment ({rate}%)',
   'ev.se.desc': 'Pay {rate}% of income for {period}: pension, employer pension, social and health insurance contributions at 1% each. Through e-Salyq Business or a tax agent.',
+  'ev.oldRates': 'Payment for {period}, at the rates that applied in {year}.',
   'ev.self.title': 'Own social payments',
   'ev.self.desc': 'Pension {opv}%, employer pension {opvr}%, social {so}% and health insurance contributions for {period}.',
   'ev.selfTax.title': 'Own social tax',

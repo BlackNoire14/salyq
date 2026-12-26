@@ -103,9 +103,9 @@ function validateBusiness(body) {
   };
 }
 
-function businessCalendar(d, b) {
+function businessCalendar(d, b, year) {
   const lang = getLang();
-  const profile = { regime: b.regime, hasEmployees: b.hasEmployees, vatPayer: b.vatPayer };
+  const profile = { year, regime: b.regime, hasEmployees: b.hasEmployees, vatPayer: b.vatPayer };
   const cal = generateCalendar(profile, amountsForCalendar(profile, lang), { lang });
   const done = new Set(d.done[b.id] ?? []);
   cal.events = cal.events.map((e) => ({ ...e, done: done.has(e.id) }));
@@ -131,7 +131,7 @@ export const api = {
   }),
   calendarIcsUrl: (profile) => {
     try {
-      const cal = generateCalendar({ regime: profile.regime, hasEmployees: Boolean(profile.hasEmployees), vatPayer: Boolean(profile.vatPayer) }, {}, { lang: getLang() });
+      const cal = generateCalendar({ year: profile.year, regime: profile.regime, hasEmployees: Boolean(profile.hasEmployees), vatPayer: Boolean(profile.vatPayer) }, {}, { lang: getLang() });
       return `data:text/calendar;charset=utf-8,${encodeURIComponent(toIcs(cal))}`;
     } catch {
       return '#';
@@ -197,14 +197,14 @@ export const api = {
     save(d);
     return null;
   }),
-  businessCalendar: (id) => run(() => {
+  businessCalendar: (id, year) => run(() => {
     const d = db();
     const b = getBusiness(d, currentUser(d), id);
-    return { business: businessOut(b), ...businessCalendar(d, b) };
+    return { business: businessOut(b), ...businessCalendar(d, b, year) };
   }),
-  businessIcs: (id) => run(() => {
+  businessIcs: (id, year) => run(() => {
     const d = db();
-    return icsResponse(businessCalendar(d, getBusiness(d, currentUser(d), id)));
+    return icsResponse(businessCalendar(d, getBusiness(d, currentUser(d), id), year));
   }),
   setEventDone: (id, eventId, done) => run(() => {
     const d = db();

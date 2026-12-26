@@ -23,18 +23,22 @@
 - `GET /api/params?year=2026` → налоговые параметры года
 - `GET /api/holidays?year=2026` → праздничные дни с переносами
 
+Поддерживаются 2026 и 2027 годы. Во всех расчётных запросах и в календаре год задаёт поле `year`;
+без него берётся последний год (2027), для другого года возвращается `422`.
+
 ## Калькуляторы
 
 ### `POST /api/calc/compare`
 Сравнение трёх режимов.
 
 ```json
-{ "income": 12000000, "expenses": 3000000, "employees": 2, "salary": 250000,
+{ "year": 2026, "income": 12000000, "expenses": 3000000, "employees": 2, "salary": 250000,
   "declaredIncome": 85000, "simplifiedRate": 0.04, "inputVat": 0, "vatVoluntary": false }
 ```
 
 | Поле | Описание |
 |---|---|
+| `year` | налоговый год: 2026 или 2027 |
 | `income` | доход за год без НДС |
 | `expenses` | расходы за год без ФОТ (учитываются на ОУР) |
 | `employees`, `salary` | число работников и зарплата одного в месяц |
@@ -48,17 +52,17 @@
 `regime` — одно из `selfEmployed`, `simplified`, `general`. Тело и результат — как у одного элемента `results`.
 
 ### `POST /api/calc/payroll`
-`{ "gross": 300000, "regime": "general", "applyDeduction": true }` →
+`{ "year": 2027, "gross": 300000, "regime": "general", "applyDeduction": true }` →
 `{ gross, net, deduction, ipnBase, withheld: { opv, vosms, ipn, total }, employer: { opvr, so, oosms, socialTax, total }, employerCost, totalToBudget }`.
 
 ### `POST /api/calc/self-contributions`
-`{ "declaredIncome": 85000 }` → взносы ИП за себя за месяц.
+`{ "year": 2026, "declaredIncome": 85000 }` → взносы ИП за себя за месяц.
 
 ## Календарь
 
 ### `POST /api/calendar`
 ```json
-{ "regime": "simplified", "hasEmployees": true, "vatPayer": false,
+{ "year": 2026, "regime": "simplified", "hasEmployees": true, "vatPayer": false,
   "income": 10000000, "employees": 1, "salary": 250000 }
 ```
 `income`, `employees`, `salary` необязательны: если указаны, в событиях заполняется `amountHint`.
@@ -73,7 +77,7 @@
   "stats": { "total": 28, "reports": 2, "payments": 26, "shifted": 12 } }
 ```
 
-### `GET /api/calendar.ics?regime=general&hasEmployees=true&vatPayer=false`
+### `GET /api/calendar.ics?year=2027&regime=general&hasEmployees=true&vatPayer=false`
 Файл iCalendar для импорта в календарные приложения.
 
 ## Аутентификация
@@ -91,8 +95,8 @@
 | GET | `/api/businesses` | список профилей ИП |
 | POST | `/api/businesses` | создать `{ name, iin?, city?, regime, hasEmployees, vatPayer }` |
 | GET / PUT / DELETE | `/api/businesses/:id` | получить, изменить, удалить |
-| GET | `/api/businesses/:id/calendar` | календарь с полем `done` у событий |
-| GET | `/api/businesses/:id/calendar.ics` | экспорт календаря бизнеса |
+| GET | `/api/businesses/:id/calendar?year=2027` | календарь с полем `done` у событий |
+| GET | `/api/businesses/:id/calendar.ics?year=2027` | экспорт календаря бизнеса |
 | PUT | `/api/businesses/:id/events/:eventId` | `{ done: true }`, отметить выполнение |
 | GET | `/api/calculations` | история расчётов (последние 50) |
 | POST | `/api/calculations` | `{ kind: "compare"\|"regime"\|"payroll", title, input, businessId? }`, результат считает сервер |

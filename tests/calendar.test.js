@@ -1,8 +1,9 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateCalendar } from '../src/domain/calendar/calendar.js';
-import { getHolidays, shiftToBusinessDay } from '../src/domain/calendar/holidays.js';
-import { toIso } from '../src/domain/calendar/dates.js';
+import { getHolidays, isBusinessDay, shiftToBusinessDay } from '../src/domain/calendar/holidays.js';
+import { addDays, makeDate, toIso } from '../src/domain/calendar/dates.js';
+import { amountsForCalendar } from '../src/domain/calendar/amounts.js';
 import { toIcs } from '../src/domain/calendar/ics.js';
 
 const find = (cal, form, kind, month) => cal.events.find((e) => e.form === form && e.kind === kind && e.originalDate.slice(5, 7) === month);
@@ -15,7 +16,24 @@ describe('Праздники и перенос сроков', () => {
   test('перенос праздников с выходных (8 марта 2026 — воскресенье)', () => {
     assert.ok(h.has('2026-03-09'));
     assert.ok(h.has('2026-03-24') && h.has('2026-03-25')); // 21 и 22 марта — сб и вс
-    assert.ok(h.has('2026-08-31')); // 30 августа — воскресенье
+  });
+  test('День Конституции: в 2026 году выходного нет, с 2027 года — 15 марта', () => {
+    for (const d of ['2026-03-16', '2026-08-30', '2026-08-31']) assert.ok(!h.has(d), d);
+    const h27 = getHolidays(2027);
+    assert.equal(h27.get('2027-03-15').key, 'constitution');
+    assert.ok(!h27.has('2027-08-30'));
+  });
+  test('переносы 2026 и 2027 совпадают с производственным календарём', () => {
+    const moved = (year) => [...getHolidays(year)].filter(([, x]) => x.transfer).map(([d]) => d).sort();
+    assert.deepEqual(moved(2026), ['2026-03-09', '2026-03-24', '2026-03-25', '2026-05-11', '2026-10-26']);
+    assert.deepEqual(moved(2027), ['2027-01-04', '2027-03-24', '2027-05-03', '2027-05-10']);
+  });
+  test('247 рабочих дней в 2026 и 2027 годах', () => {
+    for (const year of [2026, 2027]) {
+      let n = 0;
+      for (let d = makeDate(year, 1, 1); d.getUTCFullYear() === year; d = addDays(d, 1)) if (isBusinessDay(d)) n += 1;
+      assert.equal(n, 247, String(year));
+    }
   });
   test('Рождество и Курбан айт не переносятся', () => {
     // 7 января 2026 — среда, поэтому проверяем, что нет лишних переносов
@@ -80,12 +98,37 @@ describe('Календарь: ОУР с работниками и НДС', () =>
 
 describe('Календарь: самозанятый', () => {
   const cal = generateCalendar({ year: 2026, regime: 'selfEmployed', hasEmployees: true, vatPayer: true });
-  test('только 12 ежемесячных платежей, флаги игнорируются', () => {
-    assert.equal(cal.events.length, 12);
+  test('ежемесячные платежи с начала режима, флаги игнорируются', () => {
+    assert.equal(cal.events.length, 11); // за декабрь 2025 платежа нет: режим введён с 2026 года
+    assert.equal(generateCalendar({ year: 2027, regime: 'selfEmployed' }).events.length, 12);
     assert.equal(cal.profile.hasEmployees, false);
   });
   test('неизвестный режим → ошибка', () => {
     assert.throws(() => generateCalendar({ regime: 'patent' }), /Неизвестный режим/);
+  });
+});
+
+describe('Календарь: стык 2026 и 2027 годов', () => {
+  const profile = { year: 2027, regime: 'simplified', income: 12_000_000 };
+  const cal = generateCalendar(profile, amountsForCalendar(profile));
+  const self = (month) => cal.events.find((e) => e.key === 'self' && e.originalDate.slice(5, 7) === month);
+  test('январский платёж за декабрь 2026 считается по ставкам 2026 года', () => {
+    assert.equal(self('01').amountHint, 21675);
+    assert.match(self('01').description, /ОПВР 3,5 %/);
+    assert.equal(self('02').amountHint, 29150);
+    assert.match(self('02').description, /ОПВР 4,5 %/);
+  });
+  test('за периоды 2025 года ставки и суммы не подставляются', () => {
+    const old = { ...profile, year: 2026 };
+    const e = generateCalendar(old, amountsForCalendar(old)).events.find((x) => x.key === '910pay');
+    assert.equal(e.amountHint, null);
+    assert.match(e.description, /2025/);
+  });
+  test('сроки 910.00 в 2027 году: 15.02 и 16.08 (15.08 — воскресенье)', () => {
+    assert.deepEqual(cal.events.filter((e) => e.key === '910').map((e) => e.date), ['2027-02-15', '2027-08-16']);
+  });
+  test('уплата по 220.00 за 2026 год — 12.04.2027 (10.04 — суббота)', () => {
+    assert.equal(generateCalendar({ year: 2027, regime: 'general' }).events.find((e) => e.key === '220pay').date, '2027-04-12');
   });
 });
 

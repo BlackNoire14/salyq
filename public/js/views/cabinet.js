@@ -1,6 +1,7 @@
 import { api, auth } from '../api.js';
 import { t, locale } from '../i18n.js';
 import { esc, money, readForm, errorBox, toast, downloadBlob, REGIMES, regimeLabel, regimeShort } from '../ui.js';
+import { getYear, yearButtons } from '../year.js';
 import { renderCalendar } from '../components/calendarView.js';
 
 function authForms(root, onDone) {
@@ -72,6 +73,9 @@ function businessForm(b = {}) {
     </form>`;
 }
 
+// Выбранный профиль сохраняется при смене года и языка
+let selected = null;
+
 async function dashboard(root) {
   root.innerHTML = `
     <div class="page-head row" style="justify-content:space-between">
@@ -104,7 +108,6 @@ async function dashboard(root) {
   });
 
   let businesses = [];
-  let selected = null;
 
   const bindBizForm = (container, existing) => {
     const form = container.querySelector('#bizForm');
@@ -146,12 +149,15 @@ async function dashboard(root) {
     if (!b) { box.innerHTML = `<div class="empty">${esc(t('cab.noBizCalendar'))}</div>`; return; }
     box.innerHTML = `<div class="empty">${esc(t('common.loading'))}</div>`;
     try {
-      const cal = await api.businessCalendar(b.id);
+      const cal = await api.businessCalendar(b.id, getYear());
       box.innerHTML = `
         <div class="card__head">
           <div><h2>${esc(b.name)}</h2><span class="badge">${esc(regimeLabel(b.regime))}</span>
             ${b.hasEmployees ? `<span class="badge">${esc(t('cab.withEmployees'))}</span>` : ''} ${b.vatPayer ? `<span class="badge">${esc(t('cab.vat'))}</span>` : ''}</div>
-          <button class="btn btn--ghost btn--sm" id="bizIcs">${esc(t('calp.ics'))}</button>
+          <div class="row no-print" style="gap:8px">
+            <div class="year-field" role="group" aria-label="${esc(t('year.label'))}">${yearButtons()}</div>
+            <button class="btn btn--ghost btn--sm" id="bizIcs">${esc(t('calp.ics'))}</button>
+          </div>
         </div>
         <div id="calBody"></div>`;
       renderCalendar(box.querySelector('#calBody'), cal, {
@@ -165,7 +171,7 @@ async function dashboard(root) {
         },
       });
       box.querySelector('#bizIcs').addEventListener('click', async () => {
-        const res = await api.businessIcs(b.id);
+        const res = await api.businessIcs(b.id, getYear());
         downloadBlob(await res.blob(), `tax-calendar-${cal.year}.ics`);
       });
     } catch (err) {

@@ -110,6 +110,15 @@ main:focus, main:focus-visible { outline: none; }
 }
 .lang button:hover { color: var(--c-ink); }
 .lang button.active { background: var(--c-ink); color: #fff; box-shadow: var(--shadow-sm); }
+.years button.active { background: var(--c-primary-2); }
+.year-field { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 4px; background: var(--c-soft); border-radius: 12px; }
+.year-field button {
+  border: 0; background: none; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700;
+  color: var(--c-muted); padding: 8px 14px; border-radius: 9px; transition: background .2s, color .2s;
+}
+.year-field button:hover { color: var(--c-ink); }
+.year-field button.active { background: var(--c-primary-2); color: #fff; box-shadow: var(--shadow-sm); }
+.years button:focus-visible, .year-field button:focus-visible { outline: 2px solid var(--c-ink); outline-offset: 1px; }
 .nav-toggle {
   display: none; margin-left: 0; width: 40px; height: 40px; border-radius: 12px; flex: none;
   background: var(--c-soft); border: 0; color: var(--c-ink); font-size: 20px; cursor: pointer;
@@ -121,7 +130,8 @@ main:focus, main:focus-visible { outline: none; }
   .brand__sub { display: none; }
 }
 @media (max-width: 960px) {
-  .lang { margin-left: auto; }
+  .lang { margin-left: 0; }
+  .years { margin-left: auto; }
   .nav-toggle { display: grid; place-items: center; }
   .nav {
     display: none; position: absolute; top: 66px; left: 12px; right: 12px;
@@ -130,6 +140,12 @@ main:focus, main:focus-visible { outline: none; }
   }
   .nav a { border-radius: 10px; padding: 11px 14px; }
   .nav.open { display: flex; }
+}
+
+@media (max-width: 520px) {
+  .topbar__inner { gap: 8px; }
+  .brand__name { display: none; }
+  .lang button { padding: 7px 8px; }
 }
 
 /* Подвал */

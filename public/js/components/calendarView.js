@@ -17,7 +17,7 @@ const fullDate = (iso) => (getLang() === 'kk'
 function nextDeadline(cal) {
   const today = todayIso();
   const next = cal.events.find((e) => e.date >= today && !e.done);
-  if (!next) return '';
+  if (!next) return `<p class="alert alert--info">${esc(t('cv.allPast', { year: cal.year }))}</p>`;
   const days = daysBetween(today, next.date);
   const sameDay = cal.events.filter((e) => e.date === next.date && !e.done);
   return `
